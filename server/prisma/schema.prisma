@@ -1,0 +1,50 @@
+// Prisma schema – PostgreSQL
+// Auth.js uses the JWT session strategy with the Credentials provider, so the
+// Account / Session / VerificationToken tables are not needed (they are only
+// required when using database sessions or OAuth/email providers with an adapter).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Status {
+  PENDING
+  DONE
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String?
+  email        String     @unique
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  reminders    Reminder[]
+}
+
+model Reminder {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  status      Status    @default(PENDING)
+  priority    Priority  @default(MEDIUM)
+  dueAt       DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([userId, createdAt])
+}
